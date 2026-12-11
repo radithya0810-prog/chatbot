@@ -1,35 +1,125 @@
-# **JAWA AI**
+# Chatbot — JAWA AI
 
-Chatbot sederhana berbasis web. Server node.js yang saya buat saat waktu kosong.
-model menggunakana OpenRouter jika inggin menggunakan chatbot ini ambil API dari openrouter.
+Chatbot web ringan berbasis Node.js dengan **streaming respons real-time**, render **Markdown**, dan **rumus KaTeX**. API key OpenRouter disimpan di sisi server, tidak pernah dikirim ke browser.
 
-## **Fitur :**
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)
+![Tanpa dependency](https://img.shields.io/badge/dependencies-0-blue)
+![OpenRouter](https://img.shields.io/badge/LLM-OpenRouter-6E56CF)
 
-1. Jawaban muncul bertahap seperti di aplikasi chat.
-2. Tampilan markdown (judul, daftar, tabel, blok kode) dan rumus (KaTeX).
-3. Mode terang dan gelap otomatis mengikuti pengaturan sistem.
-4. Tanpa npm install, hanya memakai modul bawaan Node.js.
-5. Opsi menjalankan sebagai jendela kecil dan ikon tray (Windows).
+---
 
-## **Cara Menjalakan:**
+## Fitur
 
-1. Buat API key di openrouter
-2. jalankan ini di powershell :
+- **Streaming**: jawaban muncul bertahap token demi token (SSE), seperti aplikasi chat modern.
+- **Markdown + KaTeX**: judul, daftar, tabel, blok kode, dan rumus matematika dirender rapi.
+- **Tema otomatis**: terang/gelap mengikuti pengaturan sistem (`prefers-color-scheme`).
+- **Tanpa `npm install`**: hanya memakai modul bawaan Node.js (`http`, `fs`, `path`).
+- **Retry otomatis**: mengulang permintaan hingga 3× saat OpenRouter membalas 429/502/503.
+- **Launcher Windows** (opsional): jendela aplikasi Chrome + ikon tray, server ikut mati saat jendela ditutup.
 
-`$env:OPENROUTER_API_KEY="isi-key-kamu"; node server.js`
+## Arsitektur
 
-Jika menggunakan Linux :
-`OPENROUTER_API_KEY="isi-key-kamu" node server.js`
+```
+Browser (public/) ──POST /api/chat──▶ server.js ──▶ OpenRouter API
+        ◀──────── SSE stream ────────┘
+```
 
-Simpan API Key di powershell :
-`setx OPENROUTER_API_KEY "isi-key-kamu"`
+Server berperan sebagai proxy: API key tetap di server, browser hanya menerima teks respons.
 
-## **Instalasi:**
+## Prasyarat
 
-1. Unduh zip
-2. Extract zip
+- [Node.js](https://nodejs.org) **18+** (butuh `fetch` bawaan)
+- API key dari [OpenRouter](https://openrouter.ai/keys)
 
-beberapa kekurangan :
+## Menjalankan
 
-1. riwayat chat bakal hilang ketika ditutup tab nya
-2. model AI gratis jadi ada limit
+**Windows PowerShell**
+
+```powershell
+$env:OPENROUTER_API_KEY="sk-or-..."
+node server.js
+```
+
+**Linux / macOS**
+
+```bash
+OPENROUTER_API_KEY="sk-or-..." node server.js
+```
+
+Buka <http://localhost:3000>.
+
+Menyimpan API key secara permanen di Windows:
+
+```powershell
+setx OPENROUTER_API_KEY "sk-or-..."
+```
+
+## Konfigurasi
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY` | — | **Wajib.** API key OpenRouter. |
+| `PORT` | `3000` | Port server lokal. |
+| `MODEL` | `openrouter/free` | ID model OpenRouter, mis. `openai/gpt-4o-mini`. |
+
+Contoh memakai model lain:
+
+```powershell
+$env:MODEL="openai/gpt-4o-mini"; node server.js
+```
+
+## Mode jendela + tray (Windows)
+
+| File | Fungsi |
+| --- | --- |
+| `run.bat` | Menjalankan server lalu membuka Chrome dalam mode aplikasi (420×650). |
+| `run_tray.vbs` | Menjalankan `tray.ps1` tanpa jendela konsol. |
+| `tray.ps1` | Membuka jendela chat + ikon tray; server dimatikan otomatis saat jendela ditutup. |
+
+Keduanya membutuhkan **Google Chrome** di `PATH`.
+
+## Struktur proyek
+
+```
+.
+├── server.js          Server HTTP + proxy streaming OpenRouter
+├── public/
+│   ├── index.html     Kerangka UI
+│   ├── modif.css      Tema terang/gelap dan tata letak
+│   └── Tampilan.js    Logika chat, SSE, render Markdown
+├── run.bat            Launcher Windows
+├── run_tray.vbs       Launcher tray tanpa konsol
+└── tray.ps1           Ikon tray + manajemen server
+```
+
+## API
+
+`POST /api/chat`
+
+```json
+{ "messages": [{ "role": "user", "content": "Halo" }] }
+```
+
+Respons: `text/event-stream`
+
+```
+data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Halo"}}
+```
+
+Error validasi mengembalikan `400`, error upstream diteruskan sesuai status OpenRouter.
+
+## Keamanan
+
+- API key hanya dibaca dari environment server dan **tidak pernah** dikirim ke browser.
+- `.env`, `node_modules/`, dan `*.log` sudah diabaikan oleh Git.
+- Jangan menulis API key di kode atau commit. Jika key bocor, segera revoke di dashboard OpenRouter.
+
+## Batasan
+
+- Riwayat chat hilang saat tab ditutup (belum ada penyimpanan).
+- Model gratis OpenRouter memiliki kuota dan rate limit.
+- Markdown dan KaTeX dimuat dari CDN, sehingga UI butuh koneksi internet.
+
+## Lisensi
+
+Belum ditetapkan. Hubungi pemilik repositori untuk penggunaan ulang.
