@@ -123,3 +123,7 @@ Error validasi mengembalikan `400`, error upstream diteruskan sesuai status Open
 ## Lisensi
 
 Belum ditetapkan. Hubungi pemilik repositori untuk penggunaan ulang.
+
+## Pemberitahuan
+
+- Proyek ini bersifat uji coba dan mungkin akan ada bug dan masalah.
